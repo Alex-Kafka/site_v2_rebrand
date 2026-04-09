@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Заказ оформлен{% endblock %}
+
+{% block content %}
+<section class="section-block">
+    <div class="container">
+        <div class="success-panel" data-reveal>
+            <p class="eyebrow">ЗАКАЗ СОЗДАН</p>
+            <h1>Заявка успешно зарегистрирована</h1>
+            <p>Заказ №{{ order.order_id }} передан в обработку.</p>
+            <p>Текущий статус: <strong>{{ order.status }}</strong></p>
+            <p>Сумма: <strong>{{ "%.2f"|format(order.total_amount|float) }} ₽</strong></p>
+
+            <div class="hero-actions center">
+                <a href="{{ url_for('download_receipt', order_id=order.order_id) }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+                    Открыть чек PDF
+                </a>
+                <a href="{{ url_for('catalog') }}" class="btn btn-ghost">
+                    Вернуться в каталог
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

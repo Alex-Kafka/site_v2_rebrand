@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block title %}Конструктор футболки{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <h1 class="mb-4 text-center">🎨 Конструктор футболки</h1>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h5>Предпросмотр</h5>
+                    <div style="background: #f5f5f5; border-radius: 8px; padding: 10px;">
+                        <canvas id="tshirtCanvas" width="500" height="500" style="border: 1px solid #ddd; border-radius: 8px;"></canvas>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="removeDesignBtn">
+                            <i class="fas fa-trash"></i> Удалить дизайн
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="resetViewBtn">
+                            <i class="fas fa-undo"></i> Сбросить вид
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5>Настройка футболки</h5>
+
+                    <form id="designForm" action="{{ url_for('add_to_cart') }}" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Модель</label>
+                            <select name="model_id" id="modelSelect" class="form-select" required>
+                                <option value="">Выберите модель</option>
+                                {% for model in models %}
+                                <option value="{{ model.id }}" data-price="{{ model.base_price }}">{{ model.name }} ({{ model.base_price }} ₽)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Цвет футболки</label>
+                            <div class="d-flex flex-wrap gap-2" id="colorPicker">
+                                <button type="button" class="color-btn" data-color="white" data-colorname="Белый" style="background: white; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Белый"></button>
+                                <button type="button" class="color-btn" data-color="black" data-colorname="Черный" style="background: black; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Черный"></button>
+                                <button type="button" class="color-btn" data-color="red" data-colorname="Красный" style="background: red; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Красный"></button>
+                                <button type="button" class="color-btn" data-color="blue" data-colorname="Синий" style="background: blue; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Синий"></button>
+                                <button type="button" class="color-btn" data-color="green" data-colorname="Зеленый" style="background: green; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Зеленый"></button>
+                                <button type="button" class="color-btn" data-color="yellow" data-colorname="Желтый" style="background: yellow; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Желтый"></button>
+                                <button type="button" class="color-btn" data-color="gray" data-colorname="Серый" style="background: gray; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Серый"></button>
+                                <button type="button" class="color-btn" data-color="navy" data-colorname="Темно-синий" style="background: navy; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Темно-синий"></button>
+                                <button type="button" class="color-btn" data-color="burgundy" data-colorname="Бордовый" style="background: #800020; width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ddd;" title="Бордовый"></button>
+                            </div>
+                            <input type="hidden" name="color_code" id="colorCode" value="white">
+                            <input type="hidden" name="color_name" id="colorName" value="Белый">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Размер</label>
+                            <select name="size_id" id="sizeSelect" class="form-select" required>
+                                <option value="">Выберите размер</option>
+                                {% for size in sizes %}
+                                <option value="{{ size.id }}">
+                                    {{ size.size_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Принт</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="print_type" id="printNone" value="none" checked>
+                                <label class="btn btn-outline-secondary" for="printNone">Без принта</label>
+
+                                <input type="radio" class="btn-check" name="print_type" id="printCustom" value="custom">
+                                <label class="btn btn-outline-success" for="printCustom">Свой дизайн</label>
+                            </div>
+                        </div>
+
+                        <div id="customDesignDiv" style="display: none;" class="mb-3">
+                            <label class="form-label fw-bold">Загрузите свой дизайн</label>
+                            <input type="file" id="customDesignInput" class="form-control" accept="image/*">
+                            <small class="text-muted">Дополнительная плата: 300 ₽</small>
+                            <div id="designPreview" style="display: none; margin-top: 10px;">
+                                <img id="designPreviewImg" style="max-width: 100px; border-radius: 8px;">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Количество</label>
+                            <input type="number" name="quantity" id="quantity" value="1" min="1" max="10" class="form-control">
+                        </div>
+
+                        <div class="mb-3 p-3 bg-light rounded text-center">
+                            <h4>Итоговая цена:</h4>
+                            <h2 class="text-primary"><span id="totalPrice">0</span> ₽</h2>
+                        </div>
+
+                        <input type="hidden" name="print_id" id="formPrintId">
+                        <input type="hidden" name="custom_design_data" id="customDesignData">
+                        <input type="hidden" name="design_position" id="designPosition">
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="fas fa-shopping-cart"></i> Добавить в корзину
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
+<script>
+$(document).ready(function() {
+    console.log("=== Конструктор запущен ===");
+
+    const canvas = new fabric.Canvas('tshirtCanvas', {
+        width: 500,
+        height: 500,
+        backgroundColor: '#f5f5f5'
+    });
+
+    let currentDesignObject = null;
+
+    // Функция преобразования цвета в ключ файла
+    function getColorKey(color) {
+        const map = {
+            'white': 'white', 'black': 'black', 'red': 'red', 'blue': 'blue',
+            'green': 'green', 'yellow': 'yellow', 'gray': 'gray',
+            'navy': 'navy', 'burgundy': 'burgundy'
+        };
+        return map[color] || 'white';
+    }
+
+    // Загрузка футболки
+    function loadTshirt(color) {
+        const url = `/static/images/tshirts/tshirt_${getColorKey(color)}.png`;
+        console.log("Загрузка:", url);
+
+        fabric.Image.fromURL(url, function(img) {
+            if (img) {
+                canvas.clear();
+                canvas.setBackgroundColor('#f5f5f5', canvas.renderAll.bind(canvas));
+
+                const scale = Math.min(450 / img.width, 450 / img.height);
+                img.scale(scale);
+                img.set({
+                    left: (500 - img.width * scale) / 2,
+                    top: (500 - img.height * scale) / 2,
+                    selectable: false,
+                    name: 'tshirt'
+                });
+
+                canvas.add(img);
+                canvas.renderAll();
+                console.log("✅ Футболка загружена");
+
+                if (currentDesignObject) {
+                    canvas.add(currentDesignObject);
+                    canvas.renderAll();
+                }
+            } else {
+                console.error("❌ Не удалось загрузить:", url);
+            }
+        });
+    }
+
+    // Добавление дизайна
+    function addDesign(imageUrl) {
+        fabric.Image.fromURL(imageUrl, function(img) {
+            if (img) {
+                if (currentDesignObject) canvas.remove(currentDesignObject);
+
+                const maxSize = 250;
+                let scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
+                img.scale(scale);
+                img.set({
+                    left: (500 - img.width * scale) / 2,
+                    top: (500 - img.height * scale) / 2,
+                    selectable: true,
+                    hasControls: true,
+                    hasBorders: true,
+                    name: 'design',
+                    cornerColor: '#007bff',
+                    cornerSize: 8,
+                    transparentCorners: false
+                });
+
+                canvas.add(img);
+                canvas.setActiveObject(img);
+                canvas.renderAll();
+                currentDesignObject = img;
+
+                $('#designPosition').val(JSON.stringify({
+                    left: img.left, top: img.top, scaleX: img.scaleX, scaleY: img.scaleY
+                }));
+                console.log("✅ Дизайн добавлен");
+            }
+        });
+    }
+
+    function removeDesign() {
+        if (currentDesignObject) {
+            canvas.remove(currentDesignObject);
+            currentDesignObject = null;
+            canvas.renderAll();
+            $('#designPosition').val('');
+            console.log("✅ Дизайн удален");
+        }
+    }
+
+    function updatePrice() {
+        let total = 0;
+        const modelPrice = parseFloat($('#modelSelect').find('option:selected').data('price'));
+        if ($('#modelSelect').val() && !isNaN(modelPrice)) total += modelPrice;
+
+        const printType = $('input[name="print_type"]:checked').val();
+        if (printType === 'custom' && $('#customDesignInput')[0].files.length > 0) {
+            total += 300;
+        }
+
+        const quantity = parseInt($('#quantity').val()) || 1;
+        $('#totalPrice').text(total * quantity);
+    }
+
+    // ========== ВОССТАНОВЛЕНИЕ СОХРАНЕННЫХ ДАННЫХ ==========
+    const savedModelId = localStorage.getItem('selected_model_id');
+    const savedColor = localStorage.getItem('selected_color');
+    const savedColorName = localStorage.getItem('selected_color_name');
+
+    console.log("Восстановление: модель=", savedModelId, "цвет=", savedColor);
+
+    // Восстанавливаем модель
+    if (savedModelId) {
+        $('#modelSelect').val(savedModelId);
+    }
+
+    // Восстанавливаем цвет
+    if (savedColor && savedColorName) {
+        $('#colorCode').val(savedColor);
+        $('#colorName').val(savedColorName);
+
+        // Активируем кнопку цвета
+        $('.color-btn').css('border', '2px solid #ddd');
+        $(`.color-btn[data-color="${savedColor}"]`).css('border', '2px solid #007bff');
+
+        loadTshirt(savedColor);
+    } else {
+        loadTshirt('white');
+    }
+
+    // ========== ОБРАБОТЧИКИ ==========
+
+    // Выбор модели - сохраняем в localStorage
+    $('#modelSelect').on('change', function() {
+        const modelId = $(this).val();
+        const modelName = $(this).find('option:selected').text();
+        if (modelId) {
+            localStorage.setItem('selected_model_id', modelId);
+            localStorage.setItem('selected_model_name', modelName);
+            console.log("Сохранена модель:", modelId, modelName);
+        }
+        updatePrice();
+    });
+
+    // Выбор цвета - сохраняем в localStorage
+    $('.color-btn').click(function() {
+        const color = $(this).data('color');
+        const colorName = $(this).data('colorname');
+        console.log("Выбран цвет:", color, colorName);
+
+        // Сохраняем в localStorage
+        localStorage.setItem('selected_color', color);
+        localStorage.setItem('selected_color_name', colorName);
+
+        $('#colorCode').val(color);
+        $('#colorName').val(colorName);
+
+        $('.color-btn').css('border', '2px solid #ddd');
+        $(this).css('border', '2px solid #007bff');
+
+        loadTshirt(color);
+        updatePrice();
+    });
+
+    // Переключение типа принта
+    $('input[name="print_type"]').change(function() {
+        const val = $(this).val();
+        $('#customDesignDiv').hide();
+
+        if (val === 'custom') {
+            $('#customDesignDiv').show();
+        } else {
+            removeDesign();
+        }
+        updatePrice();
+    });
+
+    // Загрузка своего дизайна
+    $('#customDesignInput').change(function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const imgUrl = event.target.result;
+                $('#designPreview').show();
+                $('#designPreviewImg').attr('src', imgUrl);
+                $('#customDesignData').val(imgUrl);
+                addDesign(imgUrl);
+                updatePrice();
+            };
+            reader.readAsDataURL(file);
+        } else {
+            $('#designPreview').hide();
+            removeDesign();
+            updatePrice();
+        }
+    });
+
+    // Изменение количества
+    $('#quantity').on('input change', function() {
+        updatePrice();
+    });
+
+    // Кнопка удаления дизайна
+    $('#removeDesignBtn').click(function() {
+        $('#printNone').prop('checked', true).trigger('change');
+        $('#customDesignInput').val('');
+        $('#designPreview').hide();
+        removeDesign();
+        updatePrice();
+    });
+
+    // Кнопка сброса вида
+    $('#resetViewBtn').click(function() {
+        const color = $('#colorCode').val();
+        loadTshirt(color);
+        if (currentDesignObject && currentDesignObject._element) {
+            setTimeout(function() {
+                addDesign(currentDesignObject._element.src);
+            }, 100);
+        }
+    });
+
+    // Сохранение позиции дизайна при перемещении
+    canvas.on('object:modified', function(e) {
+        if (e.target && e.target.name === 'design') {
+            $('#designPosition').val(JSON.stringify({
+                left: e.target.left,
+                top: e.target.top,
+                scaleX: e.target.scaleX,
+                scaleY: e.target.scaleY
+            }));
+            console.log("Позиция дизайна сохранена");
+        }
+    });
+
+    // Отправка формы
+    $('#designForm').submit(function(e) {
+        e.preventDefault();
+
+        const sizeId = $('#sizeSelect').val();
+        if (!sizeId) {
+            alert('Пожалуйста, выберите размер');
+            return false;
+        }
+
+        const modelId = $('#modelSelect').val();
+        if (!modelId) {
+            alert('Пожалуйста, выберите модель');
+            return false;
+        }
+
+        // Сохраняем canvas как изображение
+        const dataURL = canvas.toDataURL('image/png');
+        $('<input type="hidden" name="canvas_image">').val(dataURL).appendTo(this);
+        $('<input type="hidden" name="size_id">').val(sizeId).appendTo(this);
+        $('<input type="hidden" name="quantity">').val($('#quantity').val()).appendTo(this);
+        $('<input type="hidden" name="model_id">').val(modelId).appendTo(this);
+        $('<input type="hidden" name="color_code">').val($('#colorCode').val()).appendTo(this);
+        $('<input type="hidden" name="color_name">').val($('#colorName').val()).appendTo(this);
+
+        const printType = $('input[name="print_type"]:checked').val();
+        if (printType === 'custom' && $('#customDesignInput')[0].files.length > 0) {
+            $('<input type="hidden" name="custom_design_data">').val($('#customDesignData').val()).appendTo(this);
+        }
+
+        console.log("Форма отправлена");
+        this.submit();
+    });
+
+    updatePrice();
+    console.log("=== Конструктор инициализирован ===");
+});
+</script>
+
+<style>
+.color-btn {
+    transition: transform 0.2s, border 0.2s;
+}
+.color-btn:hover {
+    transform: scale(1.1);
+}
+.btn-check:checked + .btn {
+    background-color: #0d6efd;
+    color: white;
+}
+#tshirtCanvas {
+    cursor: crosshair;
+}
+</style>
+{% endblock %}

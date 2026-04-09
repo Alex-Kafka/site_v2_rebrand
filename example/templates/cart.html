@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Корзина{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <h1 class="mb-4">🛒 Корзина</h1>
+
+    {% if cart_items %}
+    <div class="row">
+        <div class="col-md-8">
+            {% for item in cart_items %}
+            <div class="card mb-3 shadow-sm">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            {% if item.canvas_image %}
+                            <img src="{{ url_for('static', filename='uploads/designs/' + item.canvas_image) }}"
+                                class="img-fluid rounded border" style="max-height: 150px; width: auto; object-fit: contain;"
+                                alt="Дизайн"
+                                onerror="this.onerror=null; this.style.display='none'; this.parentElement.innerHTML='<div class=\"bg-light rounded d-flex align-items-center justify-content-center\" style=\"height:150px; width:150px; margin:0 auto\"><i class=\"fas fa-tshirt fa-3x text-muted\"></i></div>'">
+                            {% elif item.custom_design_path %}
+                            <img src="{{ url_for('static', filename='uploads/designs/' + item.custom_design_path) }}"
+                                class="img-fluid rounded border" style="max-height: 150px; width: auto; object-fit: contain;"
+                                alt="Дизайн"
+                                onerror="this.onerror=null; this.style.display='none'; this.parentElement.innerHTML='<div class=\"bg-light rounded d-flex align-items-center justify-content-center\" style=\"height:150px; width:150px; margin:0 auto\"><i class=\"fas fa-tshirt fa-3x text-muted\"></i></div>'">
+                            {% else %}
+                            <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 150px; width: 150px; margin: 0 auto;">
+                                <i class="fas fa-tshirt fa-3x text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-9">
+                            <h5 class="mb-2">{{ item.size.color.model.name }} - {{ item.size.color.color_name }}</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>Размер:</strong> {{ item.size.size_name }}</p>
+                                    <p class="mb-1"><strong>Цвет:</strong> {{ item.size.color.color_name }}</p>
+                                    {% if item.print %}
+                                    <p class="mb-1 text-primary">🖼️ Принт: {{ item.print.name }} (+{{ "%.2f"|format(item.print.price_extra) }} ₽)</p>
+                                    {% endif %}
+                                    {% if item.custom_design_path %}
+                                    <p class="mb-1 text-success">✨ Свой дизайн (+300 ₽)</p>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>Цена за шт:</strong> {{ "%.2f"|format(item.price) }} ₽</p>
+                                    <p class="mb-1"><strong>Количество:</strong> {{ item.quantity }}</p>
+                                    <p class="mb-2"><strong class="text-primary">Сумма:</strong> {{ "%.2f"|format(item.subtotal) }} ₽</p>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 mt-3">
+                                <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
+                                    <input type="hidden" name="item_id" value="{{ item.id }}">
+                                    <div class="input-group" style="width: 140px;">
+                                        <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="99" class="form-control form-control-sm">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Обновить</button>
+                                    </div>
+                                </form>
+                                <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
+                                    <input type="hidden" name="item_id" value="{{ item.id }}">
+                                    <input type="hidden" name="action" value="remove">
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        <i class="fas fa-trash"></i> Удалить
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-info btn-sm" onclick="viewDesign({{ item.id }})">
+                                    <i class="fas fa-eye"></i> Просмотреть дизайн
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-body">
+                    <h5 class="card-title">🧾 Чек заказа</h5>
+                    <hr>
+                    {% for item in cart_items %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ item.size.color.model.name }} ({{ item.size.size_name }})</strong>
+                            <strong class="text-primary">{{ "%.2f"|format(item.subtotal) }} ₽</strong>
+                        </div>
+                        <div class="text-muted small">
+                            Цвет: {{ item.size.color.color_name }}<br>
+                            Кол-во: {{ item.quantity }} шт × {{ "%.2f"|format(item.price) }} ₽
+                        </div>
+                        {% if item.print %}
+                        <div class="text-muted small">+ {{ item.print.name }} (+{{ "%.2f"|format(item.print.price_extra) }} ₽/шт)</div>
+                        {% endif %}
+                        {% if item.custom_design_path %}
+                        <div class="text-muted small text-success">+ Свой дизайн (+300 ₽/шт)</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>ИТОГО:</strong>
+                        <strong class="text-primary fs-3">{{ "%.2f"|format(total) }} ₽</strong>
+                    </div>
+
+                    <!-- Кнопка скачивания чека ТОЛЬКО после оформления заказа -->
+                    {% if order_id %}
+                    <a href="{{ url_for('download_receipt', order_id=order_id) }}" class="btn btn-outline-secondary w-100 mb-2" target="_blank">
+                        <i class="fas fa-file-pdf"></i> Скачать чек (PDF)
+                    </a>
+                    {% endif %}
+
+                    <a href="{{ url_for('checkout') }}" class="btn btn-success w-100 mb-2">
+                        <i class="fas fa-check-circle"></i> Оформить заказ
+                    </a>
+                    <a href="{{ url_for('catalog') }}" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-arrow-left"></i> Продолжить покупки
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center py-5">
+        <i class="fas fa-shopping-cart fa-4x mb-3"></i>
+        <h5>Ваша корзина пуста</h5>
+        <p class="mb-3">Добавьте футболки в корзину, чтобы оформить заказ</p>
+        <a href="{{ url_for('catalog') }}" class="btn btn-primary">Перейти в каталог</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Модальное окно для просмотра дизайна -->
+<div class="modal fade" id="designModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🎨 Просмотр дизайна</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div style="background: #f5f5f5; border-radius: 8px; padding: 20px;">
+                    <canvas id="previewCanvas" width="500" height="500" style="border: 1px solid #ddd; border-radius: 8px; max-width: 100%; height: auto;"></canvas>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
+<script>
+let previewCanvas = null;
+
+function viewDesign(itemId) {
+    console.log("Загрузка дизайна для товара:", itemId);
+
+    // Показываем модальное окно
+    $('#designModal').modal('show');
+
+    $.get(`/get_design_data/${itemId}`, function(data) {
+        console.log("Получены данные:", data);
+
+        if (!previewCanvas) {
+            previewCanvas = new fabric.Canvas('previewCanvas', {
+                width: 500,
+                height: 500,
+                backgroundColor: '#f5f5f5'
+            });
+        }
+
+        previewCanvas.clear();
+        previewCanvas.setBackgroundColor('#f5f5f5', previewCanvas.renderAll.bind(previewCanvas));
+
+        // Если есть сохраненное canvas изображение, показываем его
+        if (data.canvas_image && data.canvas_image !== 'None') {
+            console.log("Загрузка canvas изображения:", data.canvas_image);
+            fabric.Image.fromURL(data.canvas_image, function(img) {
+                if (img) {
+                    const scale = Math.min(450 / img.width, 450 / img.height);
+                    img.scale(scale);
+                    img.set({
+                        left: (500 - img.width * scale) / 2,
+                        top: (500 - img.height * scale) / 2,
+                        selectable: false
+                    });
+                    previewCanvas.add(img);
+                    previewCanvas.renderAll();
+                } else {
+                    console.error("Не удалось загрузить canvas изображение");
+                    showPlaceholder();
+                }
+            }, function(err) {
+                console.error("Ошибка загрузки canvas:", err);
+                showPlaceholder();
+            });
+        }
+        // Иначе собираем из футболки и дизайна
+        else if (data.color) {
+            // Загружаем футболку
+            const tshirtUrl = `/static/images/tshirts/tshirt_${data.color}.png`;
+            console.log("Загрузка футболки:", tshirtUrl);
+
+            fabric.Image.fromURL(tshirtUrl, function(img) {
+                if (img) {
+                    const scale = Math.min(450 / img.width, 450 / img.height);
+                    img.scale(scale);
+                    img.set({
+                        left: (500 - img.width * scale) / 2,
+                        top: (500 - img.height * scale) / 2,
+                        selectable: false
+                    });
+                    previewCanvas.add(img);
+
+                    // Загружаем дизайн если есть
+                    if (data.design_image && data.design_image !== 'None') {
+                        console.log("Загрузка дизайна:", data.design_image);
+                        fabric.Image.fromURL(data.design_image, function(design) {
+                            if (design) {
+                                if (data.design_position) {
+                                    try {
+                                        const pos = JSON.parse(data.design_position);
+                                        design.set(pos);
+                                    } catch(e) {
+                                        setDefaultDesignPosition(design);
+                                    }
+                                } else {
+                                    setDefaultDesignPosition(design);
+                                }
+                                previewCanvas.add(design);
+                            }
+                            previewCanvas.renderAll();
+                        }, function(err) {
+                            console.error("Ошибка загрузки дизайна:", err);
+                            previewCanvas.renderAll();
+                        });
+                    } else {
+                        previewCanvas.renderAll();
+                    }
+                } else {
+                    console.error("Не удалось загрузить футболку");
+                    showPlaceholder();
+                }
+            }, function(err) {
+                console.error("Ошибка загрузки футболки:", err);
+                showPlaceholder();
+            });
+        } else {
+            console.error("Нет данных для отображения");
+            showPlaceholder();
+        }
+
+        function setDefaultDesignPosition(design) {
+            const maxSize = 250;
+            let scale = Math.min(maxSize / design.width, maxSize / design.height, 1);
+            design.scale(scale);
+            design.set({
+                left: (500 - design.width * scale) / 2,
+                top: (500 - design.height * scale) / 2
+            });
+        }
+
+        function showPlaceholder() {
+            previewCanvas.clear();
+            previewCanvas.setBackgroundColor('#f5f5f5', previewCanvas.renderAll.bind(previewCanvas));
+            const text = new fabric.Text('Нет изображения', {
+                fontSize: 20,
+                fill: '#999',
+                left: 250,
+                top: 250,
+                originX: 'center',
+                originY: 'center'
+            });
+            previewCanvas.add(text);
+            previewCanvas.renderAll();
+        }
+
+    }).fail(function(err) {
+        console.error("Ошибка загрузки:", err);
+        if (previewCanvas) {
+            previewCanvas.clear();
+            const text = new fabric.Text('Ошибка загрузки дизайна', {
+                fontSize: 20,
+                fill: '#f00',
+                left: 250,
+                top: 250,
+                originX: 'center',
+                originY: 'center'
+            });
+            previewCanvas.add(text);
+            previewCanvas.renderAll();
+        }
+    });
+}
+</script>
+
+<style>
+.sticky-top {
+    position: sticky;
+    top: 20px;
+    z-index: 100;
+}
+.card {
+    transition: transform 0.2s;
+}
+.card:hover {
+    transform: translateY(-2px);
+}
+.modal-content {
+    border-radius: 12px;
+}
+#previewCanvas {
+    cursor: default;
+}
+.btn-outline-secondary:hover {
+    background-color: #6c757d;
+    color: white;
+}
+</style>
+{% endblock %}

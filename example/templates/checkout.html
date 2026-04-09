@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Оформление заказа{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <h1 class="mb-4">📋 Оформление заказа</h1>
+
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">📝 Контактная информация</h5>
+                    <hr>
+                    <form method="post" id="checkoutForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Ваше имя *</label>
+                            <input type="text" name="name" class="form-control" required placeholder="Иванов Иван Иванович">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Email *</label>
+                            <input type="email" name="email" class="form-control" required placeholder="ivan@example.com">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Телефон *</label>
+                            <input type="tel" name="phone" class="form-control" required placeholder="+7 (999) 123-45-67">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Адрес доставки *</label>
+                            <textarea name="address" class="form-control" rows="3" required placeholder="Город, улица, дом, квартира"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Комментарий к заказу</label>
+                            <textarea name="comment" class="form-control" rows="2" placeholder="Дополнительная информация..."></textarea>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-body">
+                    <h5 class="card-title">🛍️ Ваш заказ</h5>
+                    <hr>
+
+                    {% for item in cart_items %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ item.size.color.model.name }}</strong>
+                            <strong>{{ "%.2f"|format(item.subtotal) }} ₽</strong>
+                        </div>
+                        <div class="text-muted small">
+                            Цвет: {{ item.size.color.color_name }}<br>
+                            Размер: {{ item.size.size_name }}<br>
+                            Кол-во: {{ item.quantity }} шт × {{ "%.2f"|format(item.price) }} ₽
+                        </div>
+                        {% if item.print %}
+                        <div class="text-muted small">+ Принт: {{ item.print.name }} (+{{ "%.2f"|format(item.print.price_extra) }} ₽/шт)</div>
+                        {% endif %}
+                        {% if item.custom_design_path %}
+                        <div class="text-muted small text-success">+ Свой дизайн (+300 ₽/шт)</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Сумма:</span>
+                        <span>{{ "%.2f"|format(total) }} ₽</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 text-success">
+                        <span>Доставка:</span>
+                        <span>Бесплатно</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>ИТОГО:</strong>
+                        <strong class="text-primary fs-4">{{ "%.2f"|format(total) }} ₽</strong>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="agreeTerms" required>
+                            <label class="form-check-label" for="agreeTerms">
+                                Я согласен с <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">условиями доставки и оплаты</a>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" form="checkoutForm" class="btn btn-success w-100 btn-lg" onclick="return validateForm()">
+                        <i class="fas fa-check-circle"></i> Подтвердить заказ
+                    </button>
+
+                    <a href="{{ url_for('cart') }}" class="btn btn-outline-secondary w-100 mt-2">
+                        <i class="fas fa-arrow-left"></i> Вернуться в корзину
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно с условиями -->
+<div class="modal fade" id="termsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Условия доставки и оплаты</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>🚚 Доставка</h6>
+                <p>• Бесплатная доставка по всей России<br>
+                • Срок доставки: 3-7 рабочих дней<br>
+                • Отправка заказов в течение 24 часов</p>
+
+                <h6>💳 Оплата</h6>
+                <p>• Наличными при получении<br>
+                • Банковской картой при получении<br>
+                • Онлайн-оплата на сайте</p>
+
+                <h6>🔄 Возврат</h6>
+                <p>• Возврат товара в течение 14 дней<br>
+                • Товар должен быть в оригинальной упаковке<br>
+                • Принт не должен быть испорчен</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Понятно</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function validateForm() {
+    const agree = document.getElementById('agreeTerms').checked;
+    if (!agree) {
+        alert('Пожалуйста, подтвердите согласие с условиями доставки и оплаты');
+        return false;
+    }
+
+    const name = document.querySelector('input[name="name"]').value;
+    const email = document.querySelector('input[name="email"]').value;
+    const phone = document.querySelector('input[name="phone"]').value;
+    const address = document.querySelector('textarea[name="address"]').value;
+
+    if (!name || !email || !phone || !address) {
+        alert('Пожалуйста, заполните все обязательные поля');
+        return false;
+    }
+
+    const emailRegex = /^[^\s@]+@([^\s@]+\.)+[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        alert('Пожалуйста, введите корректный email');
+        return false;
+    }
+
+    const phoneRegex = /^[\+\d\s\-\(\)]{10,}$/;
+    if (!phoneRegex.test(phone)) {
+        alert('Пожалуйста, введите корректный номер телефона');
+        return false;
+    }
+
+    return true;
+}
+</script>
+
+<style>
+.sticky-top {
+    position: sticky;
+    top: 20px;
+    z-index: 100;
+}
+</style>
+{% endblock %}

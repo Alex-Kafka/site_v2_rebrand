@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<section class="hero-zone">
+    <div class="container hero-layout">
+        <div class="hero-copy">
+            <p class="eyebrow">ОПТОВАЯ ПЛАТФОРМА</p>
+            <h1>Футболки для команд, мерча и мероприятий в едином B2B-потоке</h1>
+            <p class="lead">
+                Подбирайте модели по остаткам, настраивайте принты и оформляйте крупные партии без ручных таблиц и переписок.
+            </p>
+
+            <div class="hero-actions">
+                <a href="{{ url_for('catalog') }}" class="btn btn-primary">Перейти в каталог</a>
+                <a href="{{ url_for('cart') }}" class="btn btn-ghost">Открыть корзину</a>
+            </div>
+
+            <div class="metric-row">
+                <article class="metric-card" data-reveal>
+                    <p>Диапазон складов</p>
+                    <strong>400 - 6000</strong>
+                </article>
+                <article class="metric-card" data-reveal>
+                    <p>Тип заказа</p>
+                    <strong>Оптовый</strong>
+                </article>
+                <article class="metric-card" data-reveal>
+                    <p>Документы</p>
+                    <strong>PDF-чек</strong>
+                </article>
+            </div>
+        </div>
+
+        <aside class="hero-aside" data-reveal>
+            <h3>Как работает платформа</h3>
+            <ol>
+                <li>Выбираете линейку, цвет и размеры под задачу</li>
+                <li>Добавляете совместимый принт или файл клиента</li>
+                <li>Собираете корзину по позициям и объему</li>
+                <li>Подтверждаете заказ и сразу открываете PDF-чек</li>
+            </ol>
+        </aside>
+    </div>
+</section>
+
+<section class="section-block">
+    <div class="container">
+        <div class="section-headline">
+            <h2>Актуальные модели</h2>
+            <a href="{{ url_for('catalog') }}" class="text-link">Весь каталог</a>
+        </div>
+
+        <div class="catalog-grid">
+            {% for product in featured_products %}
+                <article class="catalog-card" data-reveal>
+                    <div class="catalog-image-wrap">
+                        <img src="{{ url_for('static', filename=product.image_url) }}" alt="{{ product.model_name }}">
+                    </div>
+                    <div class="catalog-body">
+                        <h3>{{ product.model_name }}</h3>
+                        <p class="muted">Цвет: {{ product.color_name }}</p>
+                        <p class="muted">Размеры: {{ product.sizes|join(', ') }}</p>
+                        <div class="catalog-meta">
+                            <strong>от {{ "%.2f"|format(product.base_price) }} ₽</strong>
+                            <span class="stock-chip">Остаток: {{ product.stock_qty }}</span>
+                        </div>
+                        <a href="{{ url_for('product_detail', tshirt_id=product.tshirt_id) }}" class="btn btn-primary full">Настроить позицию</a>
+                    </div>
+                </article>
+            {% else %}
+                <p class="muted">Пока нет товаров для отображения.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="section-block section-alt">
+    <div class="container">
+        <div class="section-headline">
+            <h2>Библиотека принтов</h2>
+        </div>
+
+        <div class="prints-grid">
+            {% for print in prints %}
+                <article class="print-tile" data-reveal>
+                    {% if print.image_url %}
+                        <img src="{{ url_for('static', filename=print.image_url) }}" alt="{{ print.print_name }}">
+                    {% endif %}
+                    <div>
+                        <h3>{{ print.print_name }}</h3>
+                        <p class="muted">{{ print.description }}</p>
+                        <strong>+{{ "%.2f"|format(print.extra_price|float) }} ₽</strong>
+                    </div>
+                </article>
+            {% else %}
+                <p class="muted">Принты временно недоступны.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

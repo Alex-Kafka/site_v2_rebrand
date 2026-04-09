@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог{% endblock %}
+
+{% block content %}
+<section class="section-block">
+    <div class="container">
+        <div class="section-headline">
+            <h1>Оптовый каталог</h1>
+            <p class="muted">Фильтруйте позиции по линейке и цвету для быстрых закупок.</p>
+        </div>
+
+        <form method="get" class="filter-shell" data-reveal>
+            <label>
+                <span>Линейка</span>
+                <select name="model">
+                    <option value="">Все</option>
+                    {% for model in models %}
+                        <option value="{{ model }}" {% if selected_model == model %}selected{% endif %}>{{ model }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                <span>Цвет</span>
+                <select name="color">
+                    <option value="">Все</option>
+                    {% for color in colors %}
+                        <option value="{{ color }}" {% if selected_color == color %}selected{% endif %}>{{ color }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">Применить</button>
+                <a class="btn btn-ghost" href="{{ url_for('catalog') }}">Сбросить</a>
+            </div>
+        </form>
+
+        <div class="catalog-grid">
+            {% for product in products %}
+                <article class="catalog-card" data-reveal>
+                    <div class="catalog-image-wrap">
+                        <img src="{{ url_for('static', filename=product.image_url) }}" alt="{{ product.model_name }}">
+                    </div>
+                    <div class="catalog-body">
+                        <h3>{{ product.model_name }}</h3>
+                        <p class="muted">Цвет: {{ product.color_name }}</p>
+                        <p class="muted">Размеры: {{ product.sizes|join(', ') }}</p>
+                        <div class="catalog-meta">
+                            <strong>от {{ "%.2f"|format(product.base_price) }} ₽</strong>
+                            <span class="stock-chip">Остаток: {{ product.stock_qty }}</span>
+                        </div>
+                        <a href="{{ url_for('product_detail', tshirt_id=product.tshirt_id) }}" class="btn btn-primary full">Выбрать конфигурацию</a>
+                    </div>
+                </article>
+            {% else %}
+                <p class="muted">По текущим фильтрам ничего не найдено.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

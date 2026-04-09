@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог футболок{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <h1 class="mb-4">Каталог футболок</h1>
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Фильтры</h5>
+                    <form method="get" id="filterForm" action="{{ url_for('catalog') }}">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Модель</label>
+                            <select name="model" id="modelFilter" class="form-select">
+                                <option value="">Все модели</option>
+                                {% for model in models %}
+                                <option value="{{ model.id }}" {% if selected_model == model.id %}selected{% endif %}>
+                                    {{ model.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Цвет</label>
+                            <select name="color" id="colorFilter" class="form-select">
+                                <option value="">Все цвета</option>
+                                {% for color in all_colors %}
+                                <option value="{{ color.id }}" {% if selected_color == color.id %}selected{% endif %}>
+                                    {{ color.color_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100 mb-2">
+                            <i class="fas fa-search"></i> Применить фильтры
+                        </button>
+                        <a href="{{ url_for('catalog') }}" class="btn btn-secondary btn-sm w-100">Сбросить</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="row">
+                {% for color in colors %}
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="tshirt-preview mb-3">
+                                {% set color_key = color.color_name|lower %}
+                                {% if 'белый' in color_key %}
+                                    {% set color_key = 'white' %}
+                                {% elif 'черный' in color_key %}
+                                    {% set color_key = 'black' %}
+                                {% elif 'красный' in color_key %}
+                                    {% set color_key = 'red' %}
+                                {% elif 'синий' in color_key %}
+                                    {% set color_key = 'blue' %}
+                                {% elif 'зеленый' in color_key %}
+                                    {% set color_key = 'green' %}
+                                {% elif 'желтый' in color_key %}
+                                    {% set color_key = 'yellow' %}
+                                {% elif 'серый' in color_key %}
+                                    {% set color_key = 'gray' %}
+                                {% elif 'темно-синий' in color_key %}
+                                    {% set color_key = 'navy' %}
+                                {% elif 'бордовый' in color_key %}
+                                    {% set color_key = 'burgundy' %}
+                                {% else %}
+                                    {% set color_key = 'white' %}
+                                {% endif %}
+
+                                {% set img_url = url_for('static', filename='images/tshirts/tshirt_' + color_key + '.png') %}
+                                <img src="{{ img_url }}"
+                                     alt="{{ color.color_name }}"
+                                     style="max-height: 150px; width: auto;"
+                                     onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22150%22 height=%22150%22%3E%3Crect width=%22150%22 height=%22150%22 fill=%22%23{{ color.color_code[1:] if color.color_code else 'cccccc' }}%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23ffffff%22%3E{{ color.color_name }}%3C/text%3E%3C/svg%3E'">
+                            </div>
+                            <h5 class="card-title">{{ color.model.name }}</h5>
+                            <p class="card-text">Цвет: {{ color.color_name }}</p>
+                            <p class="card-text"><strong>{{ "%.2f"|format(color.model.base_price) }} ₽</strong></p>
+                            <a href="{{ url_for('product_detail', color_id=color.id) }}" class="btn btn-primary"
+                               onclick="localStorage.setItem('selected_color', '{{ color_key }}'); localStorage.setItem('selected_color_name', '{{ color.color_name }}'); localStorage.setItem('selected_model_id', '{{ color.model.id }}'); localStorage.setItem('selected_model_name', '{{ color.model.name }}')">
+                                <i class="fas fa-paintbrush"></i> Выбрать
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12">
+                    <div class="alert alert-info text-center">
+                        <i class="fas fa-info-circle"></i>
+                        {% if selected_model and selected_color %}
+                            Нет товаров с выбранными параметрами
+                        {% elif selected_model %}
+                            Нет товаров выбранной модели
+                        {% elif selected_color %}
+                            Нет товаров выбранного цвета
+                        {% else %}
+                            Нет доступных товаров
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Сохраняем и восстанавливаем фильтры
+(function() {
+    // Сохранение фильтров
+    function saveFilters() {
+        const modelSelect = document.getElementById('modelFilter');
+        const colorSelect = document.getElementById('colorFilter');
+        if (modelSelect && modelSelect.value) {
+            localStorage.setItem('catalog_model', modelSelect.value);
+        } else {
+            localStorage.removeItem('catalog_model');
+        }
+        if (colorSelect && colorSelect.value) {
+            localStorage.setItem('catalog_color', colorSelect.value);
+        } else {
+            localStorage.removeItem('catalog_color');
+        }
+    }
+
+    // Восстановление фильтров
+    function restoreFilters() {
+        const savedModel = localStorage.getItem('catalog_model');
+        const savedColor = localStorage.getItem('catalog_color');
+        const modelSelect = document.getElementById('modelFilter');
+        const colorSelect = document.getElementById('colorFilter');
+
+        // Восстанавливаем модель
+        if (savedModel && savedModel !== '' && modelSelect && !modelSelect.value) {
+            modelSelect.value = savedModel;
+        }
+
+        // Восстанавливаем цвет
+        if (savedColor && savedColor !== '' && colorSelect && !colorSelect.value) {
+            colorSelect.value = savedColor;
+        }
+    }
+
+    // Добавляем обработчики
+    const modelSelect = document.getElementById('modelFilter');
+    const colorSelect = document.getElementById('colorFilter');
+
+    if (modelSelect) {
+        modelSelect.addEventListener('change', function() {
+            saveFilters();
+        });
+    }
+    if (colorSelect) {
+        colorSelect.addEventListener('change', function() {
+            saveFilters();
+        });
+    }
+
+    // Восстанавливаем при загрузке
+    restoreFilters();
+})();
+</script>
+{% endblock %}
